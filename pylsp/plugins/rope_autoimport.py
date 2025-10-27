@@ -74,14 +74,22 @@ def _handle_first_child(first_child: NodeOrLeaf, expr: tree.BaseNode,
 
 
 def _should_import_class(word_node: tree.Leaf, expr: tree.BaseNode) -> bool:
-    prev_node = None
+    """Check if we should suggest imports when defining a class."""
+    # Look for the word_node in the class definition
+    # Main use case: base classes in inheritance (e.g., class MyClass(BaseClass):)
     for node in expr.children:
-        if isinstance(node, tree.Name):
-            if isinstance(prev_node, tree.Operator):
-                if node == word_node and prev_node.value == "(":
+        if node == word_node:
+            return True
+        # Check if we're in a parameter list (base classes)
+        if isinstance(node, tree.PythonNode) and node.type == "arglist":
+            for child in node.children:
+                if child == word_node:
                     return True
-        prev_node = node
-
+                # Handle nested structures within the argument list
+                if isinstance(child, tree.PythonNode):
+                    for nested_child in child.children:
+                        if nested_child == word_node:
+                            return True
     return False
 
 
